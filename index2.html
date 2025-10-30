@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>SDGs 性別平權-情境題</title>
+<style>
+  :root{
+    --accent: #0b7fa6;
+    --card-bg: #fffdf8;
+    --panel-shadow: 0 10px 30px rgba(6,36,48,0.12);
+  }
+  html,body{ height:100%; margin:0; font-family: "Noto Sans TC","Microsoft JhengHei",system-ui, -apple-system; background: linear-gradient(180deg,#bde9ff 0%, #e6f9ff 50%, #f1fff2 100%); color:#07323d; }
+  header{ height:64px; display:flex; align-items:center; justify-content:space-between; padding:12px 20px; box-sizing:border-box; }
+  .title{ font-weight:800; font-size:18px; }
+  .scoreBox{ font-weight:700; background:rgba(255,255,255,0.95); padding:8px 12px; border-radius:10px; box-shadow:var(--panel-shadow); }
+
+  /* playfield / themepark - simple stylized */
+  .playfield{
+    position:relative;
+    flex:1;
+    min-height:calc(100vh - 64px);
+    overflow:hidden;
+    padding:0;
+  }
+  /* stylized foreground grass */
+  .foreground {
+    position:absolute;
+    left:0; right:0; bottom:0;
+    height:34%;
+    background: linear-gradient(180deg,#cffecc 0%, #a6e68a 100%);
+    box-shadow: inset 0 8px 20px rgba(0,0,0,0.03);
+  }
+  /* simple carousel shapes for park elements (background) */
+  .park-deco{
+    position:absolute;
+    left:6%; top:50px; width:140px; height:80px; border-radius:20px;
+    background: linear-gradient(180deg,#ffd6b6,#ffb48a);
+    transform: rotate(-6deg); opacity:0.95;
+    box-shadow: 0 8px 18px rgba(0,0,0,0.08);
+  }
+  .park-deco.r2{ left:78%; top:110px; width:180px; height:100px; background: linear-gradient(180deg,#f9d9ff,#f6b8ff); transform: rotate(6deg); }
+
+  /* clouds (CSS animation) */
+  .cloud{
+    position:absolute;
+    top:4%;
+    left:-20%;
+    width:220px; height:70px; border-radius:80px;
+    background: #fff; filter: blur(1px); opacity:0.95;
+    animation: cloudMove 90s linear infinite;
+  }
+  .cloud.c2{ top:10%; left:-40%; width:320px; height:96px; animation-duration:130s; }
+  @keyframes cloudMove { from { transform: translateX(0);} to { transform: translateX(220vw);} }
+
+  /* flowers - clickable icons (positioned randomly in lower half) */
+  .flower{
+    position:absolute;
+    width:96px; height:96px;
+    cursor:pointer;
+    transition: transform .22s ease;
+  }
+  .flower:hover { transform: translateY(-6px) scale(1.04); }
+
+  /* modal for group */
+  .modal-overlay{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background: rgba(0,0,0,0.45); z-index:9999; padding:20px; box-sizing:border-box;
+  }
+  .group-card{
+    width:100%; max-width:920px; background:var(--card-bg); border-radius:12px; padding:18px;
+    box-shadow:var(--panel-shadow);
+  }
+  .group-title{ font-weight:800; font-size:18px; margin-bottom:6px; color:#0a4b57; }
+  .columns{ display:flex; gap:12px; margin-top:12px; }
+  .pool, .bucket{
+    flex:1; min-height:160px; padding:12px; border-radius:10px; background:#ffffff; border:2px dashed #e6f3f3;
+  }
+  .bucketTitle{ font-weight:700; font-size:14px; margin-bottom:8px; color:#0a4b57; }
+  .draggable{
+    background: linear-gradient(180deg,#fff,#f3fdff);
+    padding:8px 10px; border-radius:8px; margin:8px 0; cursor:grab; user-select:none;
+    box-shadow: 0 6px 12px rgba(5,40,45,0.06);
+  }
+
+  /* start overlay */
+  .start-overlay{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:9999;
+    background: linear-gradient(rgba(255,255,255,0.95), rgba(255,255,255,0.95));
+  }
+  .start-card{ width:92%; max-width:680px; background:var(--card-bg); padding:20px; border-radius:12px; box-shadow:var(--panel-shadow); text-align:left; }
+  .start-card h2{ margin:0 0 8px; color:#063b3f; }
+  .start-card p{ margin:0 0 12px; color:#234d4f; line-height:1.5; }
+
+  /* final overlay */
+  .final-overlay{
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:10000;
+    background: rgba(0,0,0,0.45);
+  }
+  .final-box{ background:white; padding:18px; border-radius:12px; box-shadow:var(--panel-shadow); text-align:center; min-width:320px; }
+  .final-box h3{ margin:0 0 8px; color:#083d3c; }
+
+  /* small hint */
+  .hint{ position:absolute; left:12px; bottom:12px; background:rgba(255,255,255,0.95); padding:8px 12px; border-radius:10px; box-shadow:var(--panel-shadow); font-size:13px; }
+
+  /* responsive */
+  @media (max-width:720px){
+    .columns{ flex-direction:column; }
+    .flower{ width:72px; height:72px; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="title">SDGs 性別平權-情境題</div>
+    <div class="scoreBox" id="scoreBox">答對：0</div>
+  </header>
+
+  <main class="playfield" id="playfield" aria-label="遊樂園互動場景">
+    <div class="cloud"></div>
+    <div class="cloud c2"></div>
+    <div class="park-deco" aria-hidden="true"></div>
+    <div class="park-deco r2" aria-hidden="true"></div>
+    <div class="foreground"></div>
+    <div class="hint">提示：點擊花朵開始題組，將項目拖進「性別平等 / 不平等」框中</div>
+  </main>
+
+  <!-- start overlay -->
+  <div id="startOverlay" class="start-overlay" role="dialog" aria-modal="true">
+    <div class="start-card">
+      <h2>遊戲說明</h2>
+      <p>
+        ☆請點選畫面中的花朵，每組花朵會搭配 1 個題組。<br>
+        ☆每個題組都有 2 個觀念，請將行為或語句拖進「性別平等 / 不平等」兩邊的框中。<br>
+        ☆結局會依答對題數給予不同等級：再加油、進步中、平權達人。<br>
+        ☆全部做答結束，會得到對應的挑戰級別；平權達人可下載學習證書。
+      </p>
+      <div style="text-align:center; margin-top:12px;">
+        <button id="startBtn" style="font-size:18px; padding:10px 18px; border-radius:10px; background:var(--accent); color:#fff; border:none;">開始遊戲</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- group modal (hidden) -->
+  <div id="groupModal" style="display:none;" role="dialog" aria-modal="true" class="modal-overlay">
+    <div class="group-card" id="groupCard">
+      <div class="group-title" id="groupTitle">題組</div>
+      <div id="groupDesc" style="color:#26636b;"></div>
+      <div class="columns" style="margin-top:12px;">
+        <div style="flex:1;">
+          <div class="bucketTitle">待分類</div>
+          <div id="itemsPool" class="pool" aria-live="polite"></div>
+        </div>
+        <div style="flex:1;">
+          <div class="bucketTitle">性別平等</div>
+          <div id="bucketEqual" class="bucket" ondragover="event.preventDefault()" ondrop="onDrop(event,'equal')"></div>
+        </div>
+        <div style="flex:1;">
+          <div class="bucketTitle">性別不平等</div>
+          <div id="bucketUnequal" class="bucket" ondragover="event.preventDefault()" ondrop="onDrop(event,'unequal')"></div>
+        </div>
+      </div>
+      <div style="text-align:right; margin-top:12px;">
+        <button id="submitGroup" style="background:var(--accent); color:white; border:none; padding:8px 12px; border-radius:8px;">提交答案</button>
+        <button id="closeGroup" style="margin-left:8px; padding:8px 12px; border-radius:8px;">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- final overlay -->
+  <div id="finalOverlay" style="display:none;" class="final-overlay" role="dialog" aria-modal="true">
+    <div class="final-box">
+      <h3 id="finalTitle">結果</h3>
+      <p id="finalMsg" style="margin:8px 0 12px;"></p>
+      <div id="finalBtns" style="margin-top:6px;"></div>
+    </div>
+  </div>
+
+  <!-- background music (try to play on start) -->
+  <audio id="bgm" loop>
+    <!-- No external source provided; if you add bgm.mp3 in same folder, it will play -->
+    <source src="bgm2.mp3" type="audio/mpeg">
+  </audio>
+
+<script>
+/* ========== DATA ========== */
+/*
+  5 題組 (每組 2 個觀念) -> 共 10 項
+  每個項目 ans: 'equal' 或 'unequal'
+*/
+const GROUPS = [
+  { title:'家庭與育兒', items:[
+      { id:'g0i0', text:'父母雙方都可請育嬰假', ans:'equal' },
+      { id:'g0i1', text:'育兒責任只屬於母親', ans:'unequal' }
+  ]},
+  { title:'工作與薪資', items:[
+      { id:'g1i0', text:'同工同酬是合理的', ans:'equal' },
+      { id:'g1i1', text:'因為女性所以不適合某些職務', ans:'unequal' }
+  ]},
+  { title:'教育機會', items:[
+      { id:'g2i0', text:'鼓勵所有孩子學習程式設計', ans:'equal' },
+      { id:'g2i1', text:'認為某性別不需受高等教育', ans:'unequal' }
+  ]},
+  { title:'語言與表述', items:[
+      { id:'g3i0', text:'避免性別歧視的用語', ans:'equal' },
+      { id:'g3i1', text:'用貶低語句描述某性別', ans:'unequal' }
+  ]},
+  { title:'公共參與', items:[
+      { id:'g4i0', text:'支持多元代表參與公共決策', ans:'equal' },
+      { id:'g4i1', text:'認為某性別不適合領導', ans:'unequal' }
+  ]}
+];
+
+const TOTAL_GROUPS = GROUPS.length;
+let groupsAnswered = 0;
+let correctCount = 0;
+const scoreBox = document.getElementById('scoreBox');
+
+/* ========== UI references ========== */
+const playfield = document.getElementById('playfield');
+const startOverlay = document.getElementById('startOverlay');
+const startBtn = document.getElementById('startBtn');
+const groupModal = document.getElementById('groupModal');
+const groupTitle = document.getElementById('groupTitle');
+const groupDesc = document.getElementById('groupDesc');
+const itemsPool = document.getElementById('itemsPool');
+const bucketEqual = document.getElementById('bucketEqual');
+const bucketUnequal = document.getElementById('bucketUnequal');
+const submitGroup = document.getElementById('submitGroup');
+const closeGroup = document.getElementById('closeGroup');
+const finalOverlay = document.getElementById('finalOverlay');
+const finalTitle = document.getElementById('finalTitle');
+const finalMsg = document.getElementById('finalMsg');
+const finalBtns = document.getElementById('finalBtns');
+const bgm = document.getElementById('bgm');
+
+/* ========== helper: random position within lower half ========== */
+function rand(min,max){ return Math.random()*(max-min)+min; }
+function placeFlowers(){
+  // remove old
+  document.querySelectorAll('.flower').forEach(n=>n.remove());
+  const vw = Math.max(document.documentElement.clientWidth||0, window.innerWidth||0);
+  const vh = Math.max(document.documentElement.clientHeight||0, window.innerHeight||0);
+  for(let i=0;i<TOTAL_GROUPS;i++){
+    const el = document.createElement('div');
+    el.className = 'flower';
+    el.dataset.idx = i;
+    // position in lower half (50% to 85% of viewport)
+    const w = 96;
+    const left = rand(30, vw - w - 30);
+    const top = rand(vh*0.55, vh*0.85 - w);
+    el.style.left = left + 'px';
+    el.style.top = top + 'px';
+    // slightly random scale
+    const scale = Math.random() < 0.6 ? 1.0 : 1.2;
+    el.style.transform = `scale(${scale})`;
+    // inner svg (flower) as data URL inserted via innerHTML
+    el.innerHTML = flowerSVG();
+    el.addEventListener('click', onFlowerClick);
+    playfield.appendChild(el);
+  }
+}
+
+/* simple inline SVG flower */
+function flowerSVG(){
+  const svg = `
+  <svg width="96" height="96" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs><filter id="f" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000" flood-opacity="0.12"/></filter></defs>
+    <g filter="url(#f)">
+      <circle cx="48" cy="48" r="14" fill="#ffd86b"/>
+      <g fill="#ff7fb6">
+        <ellipse cx="48" cy="16" rx="12" ry="14"/>
+        <ellipse cx="48" cy="80" rx="12" ry="14"/>
+        <ellipse cx="16" cy="48" rx="14" ry="12"/>
+        <ellipse cx="80" cy="48" rx="14" ry="12"/>
+        <ellipse cx="26" cy="24" rx="10" ry="8" transform="rotate(-25 26 24)"/>
+        <ellipse cx="70" cy="24" rx="10" ry="8" transform="rotate(25 70 24)"/>
+        <ellipse cx="26" cy="72" rx="10" ry="8" transform="rotate(25 26 72)"/>
+        <ellipse cx="70" cy="72" rx="10" ry="8" transform="rotate(-25 70 72)"/>
+      </g>
+      <rect x="46" y="58" width="4" height="30" rx="2" fill="#7bb26b"/>
+    </g>
+  </svg>`;
+  return svg;
+}
+
+/* ========== flower click: open group modal ========== */
+let activeFlowerEl = null;
+let activeGroupIdx = null;
+
+function onFlowerClick(e){
+  const el = e.currentTarget;
+  const idx = Number(el.dataset.idx);
+  openGroupModal(idx, el);
+}
+
+/* open modal and populate items */
+function openGroupModal(idx, flowerEl){
+  activeGroupIdx = idx;
+  activeFlowerEl = flowerEl;
+  groupTitle.textContent = `題組 ${idx+1}：${GROUPS[idx].title}`;
+  groupDesc.textContent = '';
+  itemsPool.innerHTML = '';
+  bucketEqual.innerHTML = '';
+  bucketUnequal.innerHTML = '';
+  // create draggable items
+  GROUPS[idx].items.forEach(it=>{
+    const d = document.createElement('div');
+    d.className = 'draggable';
+    d.id = it.id;
+    d.textContent = it.text;
+    d.draggable = true;
+    d.addEventListener('dragstart', (ev)=> {
+      ev.dataTransfer.setData('text/plain', it.id);
+    });
+    itemsPool.appendChild(d);
+  });
+  // show modal
+  groupModal.style.display = 'flex';
+  // hide flower in scene so can't re-open same group
+  flowerEl.style.opacity = '0.12';
+  flowerEl.style.pointerEvents = 'none';
+}
+
+/* drop handling */
+function onDrop(ev, bucket){
+  ev.preventDefault();
+  const id = ev.dataTransfer.getData('text/plain');
+  if(!id) return;
+  const node = document.getElementById(id);
+  if(!node) return;
+  if(bucket === 'equal') bucketEqual.appendChild(node);
+  else bucketUnequal.appendChild(node);
+}
+
+/* submit group */
+submitGroup.addEventListener('click', ()=>{
+  // evaluate answers for activeGroupIdx
+  if(activeGroupIdx === null) return;
+  const group = GROUPS[activeGroupIdx];
+  let correctThis = 0;
+  group.items.forEach((it)=>{
+    const node = document.getElementById(it.id);
+    if(!node) return; // might have been removed
+    const parent = node.parentElement;
+    let placed = null;
+    if(parent === bucketEqual) placed = 'equal';
+    else if(parent === bucketUnequal) placed = 'unequal';
+    // only count if placed (if left in pool, treat as incorrect)
+    if(placed === it.ans) correctThis++;
+  });
+  correctCount += correctThis;
+  groupsAnswered++;
+  updateHUD();
+  // close modal
+  groupModal.style.display = 'none';
+  // remove flower permanently
+  if(activeFlowerEl && activeFlowerEl.parentElement) activeFlowerEl.remove();
+  activeFlowerEl = null;
+  activeGroupIdx = null;
+  // check end condition
+  if(groupsAnswered >= TOTAL_GROUPS){
+    setTimeout(()=> showFinal(), 200);
+  }
+});
+
+/* close modal: put flower back if user cancels (allow re-open) */
+closeGroup.addEventListener('click', ()=>{
+  if(activeFlowerEl){
+    activeFlowerEl.style.opacity = '1';
+    activeFlowerEl.style.pointerEvents = 'auto';
+  }
+  activeFlowerEl = null;
+  activeGroupIdx = null;
+  groupModal.style.display = 'none';
+});
+
+/* update HUD */
+function updateHUD(){
+  scoreBox.textContent = `答對：${correctCount}`;
+}
+
+/* final result */
+function showFinal(){
+  const totalCorrect = correctCount; // 0..10 possible
+  let level = '';
+  if(totalCorrect <= 3) level = '再加油';
+  else if(totalCorrect <= 7) level = '進步中';
+  else level = '平權達人';
+
+  finalTitle.textContent = level;
+  finalMsg.textContent = `你答對 ${totalCorrect} 題。結果：${level}`;
+
+  finalBtns.innerHTML = '';
+  if(level === '平權達人'){
+    // show certificate button
+    const a = document.createElement('a');
+    a.href = 'certificate.html';
+    a.textContent = '下載學習證書';
+    a.style.display = 'inline-block';
+    a.style.padding = '10px 14px';
+    a.style.background = 'white';
+    a.style.color = '#073b36';
+    a.style.borderRadius = '10px';
+    a.style.textDecoration = 'none';
+    a.style.fontWeight = '700';
+    a.style.boxShadow = '0 8px 18px rgba(0,0,0,0.08)';
+    finalBtns.appendChild(a);
+  } else {
+    const btn = document.createElement('button');
+    btn.textContent = '再次挑戰';
+    btn.style.padding = '10px 14px';
+    btn.style.border = 'none';
+    btn.style.background = 'var(--accent)';
+    btn.style.color = '#fff';
+    btn.style.borderRadius = '10px';
+    btn.style.fontWeight = '700';
+    btn.addEventListener('click', ()=> location.reload());
+    finalBtns.appendChild(btn);
+  }
+
+  finalOverlay.style.display = 'flex';
+}
+
+/* start game flow */
+startBtn.addEventListener('click', ()=>{
+  startOverlay.style.display = 'none';
+  // try to play bgm
+  try{ bgm.play().catch(()=>{}); }catch(e){}
+  placeFlowers();
+});
+
+/* accessibility: allow keyboard closing modal with Escape */
+document.addEventListener('keydown', (e)=>{
+  if(e.key === 'Escape'){
+    if(groupModal.style.display === 'flex') closeGroup.click();
+    if(finalOverlay.style.display === 'flex') finalOverlay.style.display = 'none';
+  }
+});
+
+/* defensive: reposition flowers on resize */
+let resizeTimer = null;
+window.addEventListener('resize', ()=>{
+  if(resizeTimer) clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(()=> {
+    // simple approach: if no group opened, re-place remaining flowers
+    document.querySelectorAll('.flower').forEach(n=>n.remove());
+    placeFlowers();
+  }, 220);
+});
+
+/* initial HUD */
+updateHUD();
+
+</script>
+</body>
+</html>
